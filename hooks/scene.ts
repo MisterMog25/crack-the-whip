@@ -1,5 +1,6 @@
 import {
   abs,
+  atan,
   buffer,
   clamp,
   composer,
@@ -30,11 +31,11 @@ import {
 } from 'claude-code/shader'
 import type { Buffer, vec2 as Vec2, vec3 as Vec3, vec4 as Vec4 } from 'claude-code/shader'
 
-// A chunky orange Claude in a little red cap, like a 3D-printed figure,
+// A chunky orange Claude in a crocheted kippah, like a 3D-printed figure,
 // standing on the top-left corner of the prompt box, and a cartoon whip
 // beside it. A press on either cracks the whip, and the lash always lands on
 // Claude's head: it squeezes its eyes shut (> <), flinches, flaps its arms,
-// its cap pops, and a few sparks fly out.
+// its kippah hops, and a few sparks fly out.
 //
 // Space: one unit is UNIT points; the origin is where Claude's feet meet the
 // top of the prompt; x right, y up, z toward the viewer.
@@ -138,7 +139,7 @@ function rotY(p: Vec3, a: number): Vec3 {
 
 // ------------------------------------------------------------------ Claude
 // Body 8 x 5.8 x 5 on four pairs of legs, a block of an arm on each side,
-// two raised black eyes on the front, and a cap on top.
+// two raised black eyes on the front, and a kippah on top.
 
 const LEG_H = 2.3
 const BODY = vec3(4, 2.9, 2.5)
@@ -159,14 +160,34 @@ function eye2d(p: Vec2, blink: number, squint: number): number {
   return mix(open, chev, squint)
 }
 
-/** The cap: a rounded crown, a brim to the front, a button on top. */
-function capD(p: Vec3, lift: number): number {
-  const c = vec3(p.x - 0.5, p.y - TOP - lift, p.z + 0.1)
-  const crown = max(sdEllipsoid(c, vec3(2.15, 1.45, 2.0)), -c.y - 0.05)
-  const brim = sdBox(vec3(c.x, c.y - 0.08, c.z - 2.05), vec3(1.65, 0.07, 0.95), 0.06)
-  const button = length(vec3(c - vec3(0, 1.42, 0))) - 0.22
+// The kippah: a shallow crocheted dome sitting on the crown of the head,
+// set a little back.
+const KIPPAH = vec3(0.2, 0, -0.3) // its centre on the head (y from TOP)
+const KIPPAH_R = 2.3 // its radius where it meets the head
+const KIPPAH_SPHERE = 4.2
 
-  return min(min(crown, brim), button)
+function capD(p: Vec3, lift: number): number {
+  const c = vec3(p.x - KIPPAH.x, p.y - TOP - lift, p.z - KIPPAH.z)
+  const below = KIPPAH_SPHERE * KIPPAH_SPHERE - KIPPAH_R * KIPPAH_R
+  const dome = length(vec3(c - vec3(0, -(below ** 0.5), 0))) - KIPPAH_SPHERE
+
+  return max(dome, -c.y - 0.04)
+}
+
+/** The kippah's colour at a point on it: white rows of stitches, a blue band and rim. */
+function kippahColor(p: Vec3): Vec3 {
+  const d = vec2(p.x - KIPPAH.x, p.z - KIPPAH.z)
+  const r = length(d) / KIPPAH_R
+  const a = atan(d.y, d.x)
+  const band = smoothstep(0.68, 0.71, r) * (1 - smoothstep(0.85, 0.88, r))
+  const rim = smoothstep(0.93, 0.96, r)
+  const blue = max(band, rim)
+  // Crochet: rows going round, stitches along each row.
+  const rows = 0.9 + 0.1 * smoothstep(-0.5, 0.5, sin(r * KIPPAH_R * 17))
+  const stitches = 0.93 + 0.07 * smoothstep(-0.4, 0.4, sin(a * 44 + r * 9))
+  const base = vec3(mix(vec3(0.94, 0.93, 0.9), vec3(0.13, 0.27, 0.72), blue))
+
+  return vec3(base * rows * stitches)
 }
 
 function claudeD(p: Vec3, pose: Pose): number {
@@ -203,7 +224,7 @@ function materialAt(p: Vec3, pose: Pose): number {
 
 const HANDLE_LEN = 4.2
 const BUTT = vec2(14.5, 1.4)
-const TARGET = vec2(1.6, TOP + 0.9) // where the popper lands: the top of the cap
+const TARGET = vec2(1.0, TOP + 0.75) // where the popper lands: the top of the kippah
 const SAMPLES = 26
 
 /** The handle's angle in degrees, clockwise from straight up. */
@@ -267,7 +288,6 @@ function bezier(a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Vec2 {
 
 const ORANGE = vec3(0.96, 0.47, 0.17) // the figure's plastic
 const BLACK = vec3(0.035, 0.03, 0.03)
-const CAP_RED = vec3(0.82, 0.1, 0.09)
 
 const PET_MIN = vec2(-9, -1.2)
 const PET_SIZE = vec2(18, 16)
@@ -368,10 +388,10 @@ const petBuf: Buffer = buffer({ size: [400, 356], filter: 'linear' }, p => {
     // Faint layer lines on the print; stitched panels on the cap.
     let detail = 0.97 + 0.03 * sin(lp.y * 42)
     if (isEye) detail = 1
-    if (isCap) detail = 0.9 + 0.1 * smoothstep(0.85, 1, abs(sin(lp.x * 2.2 + lp.z * 1.1)))
+    if (isCap) detail = 1
     let albedo = ORANGE
     if (isEye) albedo = BLACK
-    if (isCap) albedo = CAP_RED
+    if (isCap) albedo = kippahColor(lp)
     const bounce = vec3(1, 0.55, 0.3) * clamp(-n.y, 0, 1) * 0.18
     let c = vec3(
       albedo * detail * (vec3(1, 0.93, 0.84) * wrap * 1.05 + vec3(0.62, 0.42, 0.32) * 0.42 + vec3(1, 0.7, 0.5) * fill * 0.22) * ao +

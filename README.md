@@ -1,9 +1,9 @@
 # crack-the-whip
 
-A Claude Code mod for the desktop app. A little orange Claude in a red cap
+A Claude Code mod for the desktop app. A little orange Claude in a crocheted kippah
 stands on the top-left corner of your prompt box, with a leather whip beside
-it. Click either one and the whip cracks: the lash lands on Claude's cap, it
-squeezes its eyes shut `> <`, flinches, flaps its arms, its cap pops, and a
+it. Click either one and the whip cracks: the lash lands on Claude's kippah, it
+squeezes its eyes shut `> <`, flinches, flaps its arms, its kippah hops, and a
 few sparks fly out. You hear a real whip break the sound barrier.
 
 Purely for morale. Claude does not, in fact, work any faster.
@@ -17,7 +17,7 @@ Purely for morale. Claude does not, in fact, work any faster.
 - **It scuttles while Claude works.** While a turn runs, its legs step and it
   bobs; crack the whip a few times and it gets more frantic for a while.
 - **The whip always lands.** The handle cocks back, the lash rolls over the top
-  and comes down on the cap 0.15 s after your click, with a white-hot snap and
+  and comes down on the kippah 0.15 s after your click, with a white-hot snap and
   a thin shock ring at the popper.
 - **A real crack.** A recorded bullwhip, cut so the crack lines up with the
   hit. Crack it again before the last one ends and the two overlap.
@@ -58,7 +58,7 @@ The shader runs four passes each frame:
    on the frame a press over Claude or the whip lifts, the same moment the
    engine's click plays the sound, so picture and sound start together.
 2. **`petBuf`**, 400 × 356 texels around Claude only: ray-marches signed
-   distance fields (rounded boxes, an ellipsoid cap, eyes that morph from bars
+   distance fields (rounded boxes, a domed kippah, eyes that morph from bars
    to `> <`), shades them, and draws the sparks.
 3. **`whipBuf`**, 640 × 320 texels around the whip: the handle is posed by
    keyframes about its butt, and the lash is a cubic Bézier from its tip whose
