@@ -1,0 +1,8 @@
+{
+  "name": "crack-the-whip",
+  "version": "0.0.0",
+  "description": "A voxel Claude that sits above your prompt. Crack the whip and it jumps.",
+  "author": {
+    "name": "MisterMog25"
+  }
+}

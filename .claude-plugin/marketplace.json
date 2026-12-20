@@ -1,0 +1,13 @@
+{
+  "name": "crack-the-whip",
+  "description": "A voxel Claude above your prompt that jumps when you crack the whip.",
+  "owner": {
+    "name": "MisterMog25"
+  },
+  "plugins": [
+    {
+      "name": "crack-the-whip",
+      "source": "./"
+    }
+  ]
+}
