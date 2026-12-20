@@ -1,12 +1,9 @@
 # crack-the-whip
 
-A Claude Code mod for the desktop app. A little orange Claude in a crocheted kippah
-stands on the top-left corner of your prompt box, with a leather whip beside
-it. Click either one and the whip cracks: the lash lands on Claude's kippah, it
-squeezes its eyes shut `> <`, flinches, flaps its arms, its kippah hops, and a
-few sparks fly out. You hear a real whip break the sound barrier.
-
-Purely for morale. Claude does not, in fact, work any faster.
+A Claude Code mod for the desktop app. A little pipsqueak with kippah on the upper left
+side of your prompt bar sitting there lacking looking for trouble. If you ever feel
+like hitting him, don't be shy, do it. In fact, makes claude code work 2x faster.
+If you hit him 10 times fast, he will turn blue and start crying
 
 ## What it does
 
