@@ -15,6 +15,9 @@ const STILL_SVG =
 
 let isWorking = false
 
+const MAX_VOICES = 3
+const voices: AbortController[] = []
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.theme.set({ backdrop: { scene: SCENE, glass: false } })
@@ -51,9 +54,21 @@ export const register: Register = on => {
 
   // The shader cannot reach the mod; a click on the bare backdrop can, so
   // the crack is heard there. Not awaited: clips are not queued, so a crack
-  // a moment after another plays over it, as a real one would.
+  // a moment after another plays over it, as a real one would. At most
+  // MAX_VOICES play at once: a new crack cuts the oldest short, so a burst of
+  // clicks never runs out of voices and goes quiet.
   on('ui.pointer', ($, e, next) => {
-    if (e.scene === SCENE) void $.audio.play({ asset: 'sounds/crack.wav' }).catch(() => undefined)
+    if (e.scene !== SCENE) return next(e)
+    if (voices.length >= MAX_VOICES) voices.shift()?.abort()
+    const voice = new AbortController()
+    voices.push(voice)
+    void $.audio
+      .play({ asset: 'sounds/crack.wav' }, { signal: voice.signal })
+      .catch(() => undefined)
+      .finally(() => {
+        const at = voices.indexOf(voice)
+        if (at >= 0) voices.splice(at, 1)
+      })
 
     return next(e)
   })

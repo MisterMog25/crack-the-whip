@@ -70,7 +70,7 @@ const state: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () 
   const top = composer.w * size.y
   for (const ptr of pointers) {
     // A press, on its first frame after lifting; a click a moment ago is the same one.
-    if (ptr.down > 0.5 && ptr.gone > 0 && ptr.gone <= dt + 0.001 && time - last > 0.12) {
+    if (ptr.down > 0.5 && ptr.gone > 0 && ptr.gone <= dt + 0.001 && time - last > 0.05) {
       const q = vec2((ptr.at.x - left) / UNIT - ORIGIN_X, (ptr.at.y - top) / UNIT)
       const onPet = abs(q.x) < 6 && q.y > -0.5 && q.y < 10.5
       const onWhip = q.x >= 6 && q.x < 24 && q.y > -0.5 && q.y < 9

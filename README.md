@@ -48,7 +48,7 @@ Code tab and look just above the left end of the message box.
 | --- | --- | --- |
 | Hooks | [`hooks/register.tsx`](hooks/register.tsx) | Sets the backdrop, draws it as a `Shader` over a plain `Svg`, tells the shader when Claude is working, plays the crack. |
 | Scene | [`hooks/scene.ts`](hooks/scene.ts) | The shader, in the mod API's checked TypeScript dialect. Four passes, below. |
-| Sound | [`sounds/crack.wav`](sounds/crack.wav) | 0.71 s, mono, the crack's peak at 0.11 s. |
+| Sound | [`sounds/crack.wav`](sounds/crack.wav) | 0.41 s, mono, the crack's peak at 0.11 s. |
 | Sound cutter | [`scripts/cut-crack.py`](scripts/cut-crack.py) | Cuts one crack out of a long recording and lines it up. |
 
 The shader runs four passes each frame:
