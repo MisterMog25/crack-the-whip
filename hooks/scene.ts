@@ -53,32 +53,63 @@ const HOLD = 0.26 // it rests on the target until here
 const v = values({ working: [0, 1] })
 
 // ------------------------------------------------------------------ state
-// One texel: x the time of the last crack, y the hype (grows per crack,
-// fades), z the idle sway's phase.
+// Two texels. The first: x the time of the last crack, y the hype (grows per
+// crack, fades), z the idle sway's phase. The second: x the streak (cracks in
+// a row, each within STREAK_GAP of the last), y when the crying last got a
+// reason (STREAK_CRY cracks in a row, and each one after).
 
-const state: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
-  const s = state.at(vec2(0, 0))
-  let last = s.x
-  let hype = s.y
-  let phase = s.z
-  if (first) {
-    last = -100
-    hype = 0
-    phase = 0
-  }
+const STREAK_GAP = 0.3 // seconds between cracks that keep a streak going
+const STREAK_CRY = 10 // cracks in a row that make Claude cry
+
+/** 1 when a press over Claude or the whip lifted on this frame. */
+function cracked(last: number): number {
   const left = composer.x * size.x
   const top = composer.w * size.y
+  let hit = 0
   for (const ptr of pointers) {
     // A press, on its first frame after lifting; a click a moment ago is the same one.
     if (ptr.down > 0.5 && ptr.gone > 0 && ptr.gone <= dt + 0.001 && time - last > 0.05) {
       const q = vec2((ptr.at.x - left) / UNIT - ORIGIN_X, (ptr.at.y - top) / UNIT)
       const onPet = abs(q.x) < 6 && q.y > -0.5 && q.y < 10.5
       const onWhip = q.x >= 6 && q.x < 24 && q.y > -0.5 && q.y < 9
-      if (onPet || onWhip) {
-        last = time
-        hype = min(hype + 1, 5)
-      }
+      if (onPet || onWhip) hit = 1
     }
+  }
+
+  return hit
+}
+
+const state: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
+  const s = state.at(vec2(0, 0))
+  const k = state.at(vec2(1, 0))
+  let last = s.x
+  let hype = s.y
+  let phase = s.z
+  let streak = k.x
+  let cry = k.y
+  if (first) {
+    last = -100
+    hype = 0
+    phase = 0
+    streak = 0
+    cry = -100
+  }
+  const hit = cracked(last)
+
+  if (p.cell.x > 0.5) {
+    if (hit > 0.5) {
+      streak = time - last <= STREAK_GAP ? streak + 1 : 1
+      if (streak >= STREAK_CRY) cry = time
+    } else if (time - last > STREAK_GAP) {
+      streak = 0
+    }
+
+    return vec4(streak, cry, 0, 1)
+  }
+
+  if (hit > 0.5) {
+    last = time
+    hype = min(hype + 1, 5)
   }
   hype = max(hype - 0.3 * dt, 0)
   const busy = max(v.working, min(hype, 1))
@@ -288,6 +319,8 @@ function bezier(a: Vec2, b: Vec2, c: Vec2, d: Vec2, t: number): Vec2 {
 
 const ORANGE = vec3(0.96, 0.47, 0.17) // the figure's plastic
 const BLACK = vec3(0.035, 0.03, 0.03)
+const SAD_BLUE = vec3(0.22, 0.42, 0.95) // what it turns when it cries
+const TEAR = vec3(0.6, 0.85, 1.0)
 
 const PET_MIN = vec2(-9, -1.2)
 const PET_SIZE = vec2(18, 16)
@@ -300,6 +333,9 @@ const petBuf: Buffer = buffer({ size: [400, 356], filter: 'linear' }, p => {
   const hit = time - s.x - IMPACT
   const hype = s.y
   const phase = s.z
+  // Crying: up fast once a streak lands, on while it lasts, gone ~4 s after.
+  const sinceCry = time - state.at(vec2(1, 0)).y
+  const sad = smoothstep(0, 0.35, sinceCry) * (1 - smoothstep(0.6, 4.2, sinceCry))
 
   // ---- how it moves
   const busy = max(v.working, min(hype, 1))
@@ -318,6 +354,11 @@ const petBuf: Buffer = buffer({ size: [400, 356], filter: 'linear' }, p => {
     squint = smoothstep(0, 0.05, hit) * (1 - smoothstep(0.85, 1.05, hit))
     cap = 0.9 * exp(-5 * hit) * abs(sin(hit * 11))
   }
+  // Sobbing: a shudder in bursts, arms hanging, eyes squeezed shut.
+  squash = squash + sad * 0.035 * sin(time * 17) * max(sin(time * 2.3), 0)
+  shake = shake + sad * 0.06 * sin(time * 41)
+  arm = mix(arm, -0.45, sad)
+  squint = max(squint, sad)
   const blinkT = fract(time / 3.9)
   const blink = 1 - smoothstep(0, 0.02, blinkT) * (1 - smoothstep(0.02, 0.045, blinkT))
   const pose: Pose = { blink, squint, arm, step, cap }
@@ -389,7 +430,7 @@ const petBuf: Buffer = buffer({ size: [400, 356], filter: 'linear' }, p => {
     let detail = 0.97 + 0.03 * sin(lp.y * 42)
     if (isEye) detail = 1
     if (isCap) detail = 1
-    let albedo = ORANGE
+    let albedo = vec3(mix(ORANGE, SAD_BLUE, sad * 0.9))
     if (isEye) albedo = BLACK
     if (isCap) albedo = kippahColor(lp)
     const bounce = vec3(1, 0.55, 0.3) * clamp(-n.y, 0, 1) * 0.18
@@ -402,6 +443,31 @@ const petBuf: Buffer = buffer({ size: [400, 356], filter: 'linear' }, p => {
     c = vec3(c / (vec3(c) * 0.25 + 1)) // soft shoulder, keeps the colors saturated
     c = vec3(c * 1.18)
     col = vec4(c, 1)
+  }
+
+  // ---- tears: two streams down the face, and drops flung out to the sides
+  if (sad > 0.01) {
+    let wet = 0
+    const c = cos(yaw)
+    for (const side of range(2)) {
+      const sx = side == 0 ? -1 : 1
+      const eye = vec2(shake + sx * 1.85 * c * 1.06, BODY_Y + 0.35)
+      // The stream: a thin wavy band from under the eye down to the legs.
+      const dx = q.x - eye.x - 0.12 * sin(q.y * 3 + time * 6 + sx)
+      const onFace = q.y >= LEG_H - 0.3 && q.y <= eye.y ? 1 : 0
+      const inBand = smoothstep(0.2, 0.08, abs(dx)) * onFace
+      const drip = 0.6 + 0.4 * smoothstep(0.3, 0.7, fract(q.y * 0.9 + time * 2.5))
+      wet = max(wet, inBand * drip)
+      // Drops, flung out in arcs one after another.
+      for (const i of range(4)) {
+        const ph = fract(time * 1.7 + i / 4 + side * 0.13)
+        const pos = vec2(eye + vec2(sx * (0.5 + 3.2 * ph), 0.6 * ph - 6 * ph * ph))
+        const d = length(vec2(q - pos))
+        wet = max(wet, smoothstep(0.26, 0.14, d) * (1 - ph * 0.6))
+      }
+    }
+    wet = wet * sad
+    col = vec4(mix(vec3(col.rgb), TEAR, wet * 0.9), max(col.a, wet))
   }
 
   // ---- sparks: a few stars and specks pop out of its head on the crack

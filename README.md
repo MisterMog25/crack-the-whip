@@ -19,6 +19,11 @@ Purely for morale. Claude does not, in fact, work any faster.
 - **The whip always lands.** The handle cocks back, the lash rolls over the top
   and comes down on the kippah 0.15 s after your click, with a white-hot snap and
   a thin shock ring at the popper.
+- **Push it too far and it cries.** Ten cracks in a row, each within 0.3 s of
+  the last, and Claude turns blue, squeezes its eyes shut and sobs: two
+  streams of tears down its face and drops flung out to the sides. Keep the
+  streak going and it keeps crying; stop, and it calms down and goes back to
+  orange over about four seconds.
 - **A real crack.** A recorded bullwhip, cut so the crack lines up with the
   hit. Crack it again before the last one ends and the two overlap.
 - **Stays out of the way.** It draws only around the corner of the prompt, on
@@ -53,8 +58,9 @@ Code tab and look just above the left end of the message box.
 
 The shader runs four passes each frame:
 
-1. **`state`**, one float texel: when the last crack was, how hyped Claude is,
-   and the phase of its sway. It watches the pointers itself and starts a crack
+1. **`state`**, two float texels: when the last crack was, how hyped Claude
+   is, the phase of its sway, the current streak and when the crying last got
+   a reason. It watches the pointers itself and starts a crack
    on the frame a press over Claude or the whip lifts, the same moment the
    engine's click plays the sound, so picture and sound start together.
 2. **`petBuf`**, 400 × 356 texels around Claude only: ray-marches signed
