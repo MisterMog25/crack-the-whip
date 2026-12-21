@@ -1,4 +1,4 @@
-import type { Register } from 'claude-code'
+import type { Child, EngineInterface, Register } from 'claude-code'
 
 // The scene is a backdrop: a shader the desktop app plays on the GPU behind
 // the conversation. It draws Claude and the whip at the prompt's top-left
@@ -15,12 +15,44 @@ const STILL_SVG =
 
 let isWorking = false
 
+// The crack's player: one osascript child for the session, holding the clip
+// loaded, that plays it the moment it reads a newline (scripts/player.js).
+// Starting `afplay` for each crack takes long enough, and varies enough, to
+// put the sound out of step with the picture. Where the child cannot start
+// (not a Mac), each crack falls back to `$.audio.play`.
+let player: Child | undefined
+
+async function startPlayer($: EngineInterface): Promise<void> {
+  const root = (await $.process.hookEnv()).CLAUDE_PLUGIN_ROOT
+  if (!root) return
+  const { token } = await $.process.open({
+    argv: ['osascript', '-l', 'JavaScript', `${root}/scripts/player.js`, `${root}/sounds/crack.wav`],
+  })
+  player = token
+}
+
+// The fallback: at most MAX_VOICES at once, a new crack cutting the oldest.
 const MAX_VOICES = 3
 const voices: AbortController[] = []
+
+function playFallback($: EngineInterface): void {
+  if (voices.length >= MAX_VOICES) voices.shift()?.abort()
+  const voice = new AbortController()
+  voices.push(voice)
+  void $.audio
+    .play({ asset: 'sounds/crack.wav' }, { signal: voice.signal })
+    .catch(() => undefined)
+    .finally(() => {
+      const at = voices.indexOf(voice)
+      if (at >= 0) voices.splice(at, 1)
+    })
+}
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.theme.set({ backdrop: { scene: SCENE, glass: false } })
+    player = undefined
+    void startPlayer($).catch(() => undefined)
 
     return next(e)
   })
@@ -53,22 +85,18 @@ export const register: Register = on => {
   })
 
   // The shader cannot reach the mod; a click on the bare backdrop can, so
-  // the crack is heard there. Not awaited: clips are not queued, so a crack
-  // a moment after another plays over it, as a real one would. At most
-  // MAX_VOICES play at once: a new crack cuts the oldest short, so a burst of
-  // clicks never runs out of voices and goes quiet.
+  // the crack is heard there. Not awaited, so cracks overlap.
   on('ui.pointer', ($, e, next) => {
     if (e.scene !== SCENE) return next(e)
-    if (voices.length >= MAX_VOICES) voices.shift()?.abort()
-    const voice = new AbortController()
-    voices.push(voice)
-    void $.audio
-      .play({ asset: 'sounds/crack.wav' }, { signal: voice.signal })
-      .catch(() => undefined)
-      .finally(() => {
-        const at = voices.indexOf(voice)
-        if (at >= 0) voices.splice(at, 1)
+    const token = player
+    if (token) {
+      void $.process.send({ token, text: '\n' }).catch(() => {
+        player = undefined
+        playFallback($)
       })
+    } else {
+      playFallback($)
+    }
 
     return next(e)
   })
