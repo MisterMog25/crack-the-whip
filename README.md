@@ -52,6 +52,7 @@ Code tab and look just above the left end of the message box.
 | Scene | [`hooks/scene.ts`](hooks/scene.ts) | The shader, in the mod API's checked TypeScript dialect. Four passes, below. |
 | Sound | [`sounds/crack.wav`](sounds/crack.wav) | 0.41 s, mono, the crack's peak at 0.11 s. |
 | Sound cutter | [`scripts/cut-crack.py`](scripts/cut-crack.py) | Cuts one crack out of a long recording and lines it up. |
+| Player | [`scripts/player.js`](scripts/player.js) | A JXA script the mod starts once per session: it keeps the crack loaded in a pool of `AVAudioPlayer`s and plays the next one the instant the mod writes a newline to it. |
 
 The shader runs four passes each frame:
 
@@ -79,8 +80,10 @@ GPU at 60 fps.
 
 - The engine hands a mod only clicks on the bare backdrop. A click on Claude
   where chat text covers it still cracks the whip, but makes no sound.
-- The sound's trip to the speakers is estimated at about 40 ms, not measured;
-  on some machines the crack may land a hair early or late.
+- The crack plays from a player that is already running, so it starts within
+  a few milliseconds of the click; the engine's own trip from the click to the
+  mod is not measured, so it may still land a hair early or late. Off macOS the
+  mod falls back to `$.audio.play`, which starts a new player each time and lags.
 
 ## Develop
 
