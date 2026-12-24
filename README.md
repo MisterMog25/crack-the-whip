@@ -10,7 +10,7 @@ If you hit him 10 times fast, he will turn blue and start crying
 - **A real 3D Claude.** Ray-marched on the GPU every frame: a chunky body on
   eight legs, side arms, raised eyes, soft plastic lighting, ambient
   occlusion and a contact shadow on the prompt's edge. It breathes, sways and
-  blinks.
+  blinks when got beaten, also if 10 times beaten in a short amount of time, it just starts crying.
 - **It scuttles while Claude works.** While a turn runs, its legs step and it
   bobs; crack the whip a few times and it gets more frantic for a while.
 - **The whip always lands.** The handle cocks back, the lash rolls over the top
